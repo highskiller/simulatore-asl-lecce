@@ -885,7 +885,7 @@ function moveReview(d){const n=index+d;if(n<0)return;if(n>=session.length){revie
 function startErrors(){let ids=data.errors||[];session=shuffle(questions.filter(q=>ids.includes(q.id))).sort((a,b)=>wc(b.id)-wc(a.id));if(!session.length){uiAlert("Non hai errori da ripassare.");return}clearInterval(timerId);mode="practice";errMode=true;mainCount=session.length;answers=Array(session.length).fill(null);index=0;reviewMode=false;el("modePill").textContent="Ripasso";el("timer").textContent="";el("sessionHint").textContent="Correzione immediata";show("quiz");renderQuestion()}
 // Pagina elenco errori: i più sbagliati in alto, rimozione manuale
 function showErrors(){clearInterval(timerId);const list=questions.filter(q=>data.errors.includes(q.id)).sort((a,b)=>wc(b.id)-wc(a.id)||a.id-b.id);
- el("errTotal").textContent=list.length?`${list.length} quesiti · i più sbagliati in alto`:"Nessun errore da ripassare";el("errStart").disabled=!list.length;el("errClear").classList.toggle("hidden",!list.length);
+ el("errTotal").textContent=list.length?`${list.length} ${list.length===1?"quesito":"quesiti · i più sbagliati in alto"}`:"Nessun errore da ripassare";el("errStart").disabled=!list.length;el("errClear").classList.toggle("hidden",!list.length);
  el("errList").innerHTML=list.length?list.map(q=>{const n=wc(q.id);return `<div class="rev"><div class="row between" style="align-items:flex-start"><div class="small muted">${escapeHtml(short[q.s])} · <span class="${n>1?"cnt":""}">${n} ${n===1?"errore":"errori"}</span></div><button class="icon-btn xbtn sm" onclick="removeError(${q.id})" aria-label="Rimuovi dagli errori" title="Rimuovi dagli errori"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="q">${escapeHtml(q.t)}</div><div class="a ok">${"ABC"[q.c]} — ${escapeHtml(q.a[q.c])}</div><details><summary class="small muted">Spiegazione</summary><div class="e">${escapeHtml(q.e)}<br>${sourceHtml(q)}</div></details></div>`}).join(""):`<p class="small muted" style="margin:0">Quando sbagli un quesito in allenamento o in simulazione, compare qui.</p>`;
  show("errors")}
 function removeError(id){data.errors=data.errors.filter(x=>x!==id);save();const y=window.scrollY;showErrors();window.scrollTo(0,y)}
@@ -920,7 +920,7 @@ updateHome();
 let installEvt=null;
 const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function refreshInstall(){el("installBox").classList.toggle("hidden",standalone()||lsGet("aslInstallHidden")==="1")}
+function refreshInstall(){el("installBox").classList.toggle("hidden",standalone()||location.protocol==="file:"||lsGet("aslInstallHidden")==="1")}
 function hideInstall(){lsSet("aslInstallHidden","1");refreshInstall()}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;refreshInstall()});
 window.addEventListener("appinstalled",()=>{installEvt=null;el("installBox").classList.add("hidden")});
