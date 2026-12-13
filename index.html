@@ -223,7 +223,7 @@ footer{max-width:680px;margin:0 auto;padding:8px 16px 28px;color:var(--muted);fo
         <li>Si risponde anche alle riserve; qui hanno un risultato a parte</li>
         <li>Punteggio: <b>+1</b> esatta · <b>−0,33</b> errata · <b>−0,15</b> omessa</li>
       </ul>
-      <p class="small muted" style="margin:10px 0 0">Regole dal bando (BURP n. 90 del 12/11/2026). Per lasciare in bianco una risposta già scelta, toccala di nuovo.</p>
+      <p class="small muted" style="margin:10px 0 0">Regole dal bando (BURP n. 90 del 12/11/2026). Dopo ogni risposta vedi subito se è esatta, con la spiegazione: la risposta non si può più cambiare. Per lasciare una domanda in bianco, passa alla successiva senza rispondere.</p>
     </div>
     <div class="actions"><button class="secondary" onclick="goHome()">Annulla</button><button id="startBtn" onclick="beginSession()">Inizia</button></div>
   </div>
@@ -881,11 +881,11 @@ function renderQuestion(){
  el("qCount").textContent=isReserve(index)?`Riserva ${index-mainCount+1}/${EXAM_RES}`:`${index+1}/${mode==="exam"?mainCount:session.length}`;
  el("qSubject").textContent=short[q.s]+(errMode&&!reviewMode?` · sbagliato ${wc(q.id)} ${wc(q.id)===1?"volta":"volte"}`:"");el("bar").style.width=((index+1)/session.length*100)+"%";el("question").textContent=q.t;
  let chosen=answers[index];
- const locked=reviewMode||(mode==="practice"&&chosen!==null);
+ const locked=reviewMode||chosen!==null;
  const handler=locked?"":(mode==="exam"?"selectExam":"chooseAnswer");
  el("options").innerHTML=q.a.map((a,i)=>{let cls=chosen===i?"selected":"";if(locked){cls="locked";if(i===q.c)cls+=" correct";else if(chosen===i)cls+=" wrong"}return `<label class="option ${cls}" id="opt${i}"><input type="radio" name="answer" value="${i}" ${chosen===i?"checked":""} ${handler?`${mode==="exam"?"onclick":"onchange"}="${handler}(${i})"`:""} ${locked?"disabled":""}><span class="k">${"ABC"[i]}</span><span class="t">${escapeHtml(a)}</span></label>`}).join("");
  el("feedback").classList.add("hidden");
- if(mode==="practice"&&!reviewMode&&chosen!==null)showFeedback(q,chosen);
+ if(!reviewMode&&chosen!==null)showFeedback(q,chosen);
  if(reviewMode){showFeedback(q,chosen);el("feedback").classList.remove("hidden")}
  let actions="";
  if(mode==="exam"&&!reviewMode){
@@ -902,8 +902,8 @@ function chooseAnswer(i){if(answers[index]!==null)return;answers[index]=i;record
 // Ripasso errori: è l'utente a decidere quando togliere un quesito dall'elenco
 function askRemove(){uiConfirm("Il quesito non comparirà più nel ripasso errori. Potrai rimetterlo subito con «Rimetti».",{title:"Rimuovere dagli errori?",ok:"Rimuovi",danger:true}).then(v=>{if(v)toggleError()})}
 function toggleError(){const id=session[index].id;if(data.errors.includes(id))data.errors=data.errors.filter(x=>x!==id);else data.errors.push(id);save();renderQuestion()}
-// In simulazione: toccare di nuovo la risposta scelta la toglie (domanda lasciata in bianco)
-function selectExam(i){answers[index]=answers[index]===i?null:i;renderQuestion()}
+// In simulazione: la risposta si conferma al primo tocco e mostra subito la correzione
+function selectExam(i){if(answers[index]!==null)return;answers[index]=i;renderQuestion()}
 function showFeedback(q,a){let f=el("feedback");f.classList.remove("hidden","good","bad");let good=a===q.c;f.classList.add(good?"good":"bad");f.innerHTML=`<div class="v">${a===null?"Risposta omessa · corretta "+"ABC"[q.c]:good?"Corretta":"Non corretta · giusta la "+"ABC"[q.c]}</div>${escapeHtml(q.e)}<div class="src">${sourceHtml(q)}</div>`}
 // Ogni risposta data in allenamento viene conteggiata (non solo la prima volta in assoluto)
 function recordAnswer(q,a,practice){if(practice&&a===q.c&&!isCleared(q.id)){data.cleared.push(q.id);if(data.cleared.length>=questions.length){data.cleared=[];data.round++;setTimeout(()=>uiAlert(`Hai risposto correttamente a tutti i ${questions.length} quesiti. L'elenco riparte da capo: inizia il giro ${data.round}.`,"Banca dati completata"),50)}}data.done++;if(a===q.c){data.correct++}else{data.wrong++;data.wrongCount[q.id]=(data.wrongCount[q.id]||0)+1;if(!data.errors.includes(q.id))data.errors.push(q.id)}let b=data.bySubject[q.s]||{done:0,correct:0};b.done++;if(a===q.c)b.correct++;data.bySubject[q.s]=b}
